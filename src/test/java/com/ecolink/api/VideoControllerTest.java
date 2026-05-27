@@ -1,7 +1,9 @@
 package com.ecolink.api;
 
+import com.ecolink.api.config.JwtUtil;
 import com.ecolink.api.config.SecurityConfiguration;
 import com.ecolink.api.controller.VideoController;
+import com.ecolink.api.repository.UserRepository;
 import com.ecolink.api.dto.VideoResponseDTO;
 import com.ecolink.api.service.VideoService;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,12 @@ class VideoControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockBean
+    private JwtUtil jwtUtil;
+
+    @MockBean
+    private UserRepository userRepository;
 
     @MockBean
     private VideoService videoService;

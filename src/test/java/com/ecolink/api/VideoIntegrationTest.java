@@ -20,9 +20,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
 )
 class VideoIntegrationTest {
-	static {
-	    System.setProperty("DOCKER_HOST", "npipe:////./pipe/docker_engine");
-	}
 	 @Autowired
 	 private TestRestTemplate restTemplate;
 	

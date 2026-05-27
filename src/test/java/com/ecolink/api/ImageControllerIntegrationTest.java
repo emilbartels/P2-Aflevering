@@ -1,7 +1,9 @@
 package com.ecolink.api;
 
+import com.ecolink.api.config.JwtUtil;
 import com.ecolink.api.config.SecurityConfiguration;
 import com.ecolink.api.controller.ImageController;
+import com.ecolink.api.repository.UserRepository;
 import com.ecolink.api.dto.UpdateImageRequest;
 import com.ecolink.api.model.Image;
 import com.ecolink.api.model.ImageMetaData;
@@ -39,6 +41,12 @@ class ImageControllerIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockBean
+    private JwtUtil jwtUtil;
+
+    @MockBean
+    private UserRepository userRepository;
 
     @MockBean
     private ImageService imageService;

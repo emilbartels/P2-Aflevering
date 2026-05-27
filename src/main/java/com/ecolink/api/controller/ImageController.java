@@ -5,7 +5,9 @@ import com.ecolink.api.model.Image;
 import com.ecolink.api.service.ImageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.domain.Page;
+import org.springframework.data.mongodb.gridfs.GridFsResource;
 import org.springframework.data.mongodb.gridfs.GridFsTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -135,5 +137,14 @@ public class ImageController {
 
         // 204 No Content = standard for successful delete
         return ResponseEntity.noContent().build();
+    }
+    @GetMapping("/images/stream/{fileId}") // Gør det muligt at stream billeder
+    public ResponseEntity<InputStreamResource> streamImage(
+            @PathVariable String fileId) throws IOException {
+        GridFsResource resource = imageService.getImageStream(fileId); //henter fil fra GridFS ved hjælp af ImageService.
+        return ResponseEntity.ok() //Returnere korrekt filtype som størrelse og format (JPEG osv.)
+                .contentType(MediaType.parseMediaType(resource.getContentType()))
+                .contentLength(resource.contentLength())
+                .body(new InputStreamResource(resource.getInputStream()));
     }
 }

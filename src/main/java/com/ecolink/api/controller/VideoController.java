@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.data.mongodb.gridfs.GridFsResource;
 
 import com.ecolink.api.dto.VideoResponseDTO;
 import com.ecolink.api.service.VideoService;
@@ -84,4 +86,24 @@ public class VideoController {
 		videoService.deleteVideo(id);
 				return ResponseEntity.noContent().build();
 	}
+	@GetMapping("/stream/{fileId}") //Streamer video direkte og gør det muligt at kunne se video.
+	public ResponseEntity<InputStreamResource> streamVideo(
+			@PathVariable String fileId) throws IOException {
+		GridFsResource resource = videoService.getVideoStream(fileId);
+		return ResponseEntity.ok()//Returnere videofilen i størrelse og filformat.
+				.contentType(org.springframework.http.MediaType
+						.parseMediaType(resource.getContentType()))
+				.contentLength(resource.contentLength())
+				.body(new InputStreamResource(resource.getInputStream()));
+	}
+	@GetMapping("/thumbnail/{fileId}")//Thumbnail billede inden videon afspilles.
+	public ResponseEntity<InputStreamResource> getThumbnail(
+			@PathVariable String fileId) throws IOException {
+		GridFsResource resource = videoService.getThumbnailStream(fileId);
+		return ResponseEntity.ok()//returnere thumbnail i JPEG som standard filformat.
+				.contentType(MediaType.IMAGE_JPEG)
+				.contentLength(resource.contentLength())
+				.body(new InputStreamResource(resource.getInputStream()));
+	}
+
 }

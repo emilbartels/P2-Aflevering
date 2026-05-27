@@ -1,11 +1,13 @@
 package com.ecolink.api;
 
 import com.ecolink.api.config.EcopointWasNotFoundException;
+import com.ecolink.api.config.JwtUtil;
 import com.ecolink.api.config.SecurityConfiguration;
 import com.ecolink.api.controller.EcopointController;
 import com.ecolink.api.dto.EcopointDetailDTO;
 import com.ecolink.api.dto.EcopointListItemDTO;
 import com.ecolink.api.dto.GeoJsonPointDTO;
+import com.ecolink.api.repository.UserRepository;
 import com.ecolink.api.service.EcoPointService;
 import com.ecolink.api.service.ImageService;
 import com.ecolink.api.service.LocationEcopointService;
@@ -37,6 +39,12 @@ class EcoPointControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockBean
+    private JwtUtil jwtUtil;
+
+    @MockBean
+    private UserRepository userRepository;
 
     @MockBean
     private EcoPointService ecoPointService;

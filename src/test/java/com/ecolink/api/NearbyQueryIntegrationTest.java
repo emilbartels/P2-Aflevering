@@ -28,6 +28,5 @@ class NearbyQueryIntegrationTest {
 
     @Test
     void contextLoads() {
-        System.out.println("Test container started");
     }
 }

@@ -7,6 +7,7 @@ import com.ecolink.api.model.ImageMetaData;
 import com.ecolink.api.model.ImageResolutions;
 import com.ecolink.api.repository.ImageRepository;
 import com.mongodb.client.gridfs.GridFSBucket;
+import com.mongodb.client.gridfs.model.GridFSFile;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.gridfs.GridFsOperations;
 import org.springframework.data.mongodb.gridfs.GridFsResource;
 import org.springframework.data.mongodb.gridfs.GridFsTemplate;
 import org.springframework.http.HttpStatus;
@@ -407,5 +409,13 @@ public class ImageService {
                 largeGridFsBucket.delete(new ObjectId(image.getResolutions().getLarge()));
             }
         }
+    }
+    public GridFsResource getImageStream(String fileId) { //Henter image file i GridFS ved ID og kaldes af StreamImage i ImageController.
+        GridFSFile file = gridFsTemplate.findOne( //Finder fil i GridFS med ID og konvertere til noget MongoDB kan aflæse.
+                new Query(Criteria.where("_id").is(new ObjectId(fileId)))
+        );
+        if (file == null) throw new //Kaster 404 hvis filen ikke eksistere (Hvis id'et man brugte ikke findes)
+                ResponseStatusException(HttpStatus.NOT_FOUND, "Image not found");
+        return gridFsTemplate.getResource(file); //Returnere filen som streambar ressource så Controlleren kan bruge det.
     }
 }

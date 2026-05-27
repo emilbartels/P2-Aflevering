@@ -3,14 +3,23 @@ package com.ecolink.api.service;
 import com.ecolink.api.model.ImageResolutions;
 import com.ecolink.api.repository.ImageRepository;
 import com.mongodb.client.gridfs.GridFSBucket;
+import com.mongodb.client.gridfs.model.GridFSUploadOptions;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import com.ecolink.api.model.Image;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Instant;
+
+import javax.imageio.ImageIO;
+
+import org.bson.Document;
+import org.bson.types.ObjectId;
+import org.imgscalr.Scalr;
 
 @Service
 public class ImageProcessingService {
@@ -37,24 +46,24 @@ public class ImageProcessingService {
                                              String formatName,
                                              String resizedMimeType) {
         try {
-            BufferedImage thumbnailImage = org.imgscalr.Scalr.resize(
+            BufferedImage thumbnailImage = Scalr.resize(
                     bufferedImage,
-                    org.imgscalr.Scalr.Method.QUALITY,
-                    org.imgscalr.Scalr.Mode.FIT_TO_WIDTH,
+                    Scalr.Method.QUALITY,
+                    Scalr.Mode.FIT_TO_WIDTH,
                     200
             );
 
-            BufferedImage mediumImage = org.imgscalr.Scalr.resize(
+            BufferedImage mediumImage = Scalr.resize(
                     bufferedImage,
-                    org.imgscalr.Scalr.Method.QUALITY,
-                    org.imgscalr.Scalr.Mode.FIT_TO_WIDTH,
+                    Scalr.Method.QUALITY,
+                    Scalr.Mode.FIT_TO_WIDTH,
                     600
             );
 
-            BufferedImage largeImage = org.imgscalr.Scalr.resize(
+            BufferedImage largeImage = Scalr.resize(
                     bufferedImage,
-                    org.imgscalr.Scalr.Method.QUALITY,
-                    org.imgscalr.Scalr.Mode.FIT_TO_WIDTH,
+                    Scalr.Method.QUALITY,
+                    Scalr.Mode.FIT_TO_WIDTH,
                     1200
             );
 
@@ -101,16 +110,14 @@ public class ImageProcessingService {
                                      String formatName,
                                      String mimeType,
                                      GridFSBucket bucket) throws IOException {
-        java.io.ByteArrayOutputStream outputStream = new java.io.ByteArrayOutputStream();
-        javax.imageio.ImageIO.write(image, formatName, outputStream);
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        ImageIO.write(image, formatName, outputStream);
 
-        org.bson.Document metadata = new org.bson.Document("contentType", mimeType);
-        com.mongodb.client.gridfs.model.GridFSUploadOptions options =
-                new com.mongodb.client.gridfs.model.GridFSUploadOptions().metadata(metadata);
+        Document metadata = new Document("contentType", mimeType);
+        GridFSUploadOptions options = new GridFSUploadOptions().metadata(metadata);
 
-        try (java.io.ByteArrayInputStream inputStream =
-                     new java.io.ByteArrayInputStream(outputStream.toByteArray())) {
-            org.bson.types.ObjectId fileId = bucket.uploadFromStream(originalFilename, inputStream, options);
+        try (ByteArrayInputStream inputStream = new ByteArrayInputStream(outputStream.toByteArray())) {
+            ObjectId fileId = bucket.uploadFromStream(originalFilename, inputStream, options);
             return fileId.toHexString();
         }
     }

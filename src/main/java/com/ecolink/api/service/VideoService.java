@@ -1,11 +1,14 @@
 package com.ecolink.api.service;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.apache.commons.io.FileUtils;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -14,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.gridfs.GridFsOperations;
+import org.springframework.data.mongodb.gridfs.GridFsResource;
 import org.springframework.data.mongodb.gridfs.GridFsTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -54,6 +58,40 @@ public class VideoService {
         // Valider filstørrelse
         if (videoFile.getSize() > MAX_FILE_SIZE) {
             throw new IllegalStateException("File is too large. Maximum 100MB.");
+        }
+        File tempForProbe = File.createTempFile("probe_", ".mp4");
+        try {
+            FileUtils.copyInputStreamToFile(
+                    videoFile.getInputStream(), tempForProbe);
+
+            ProcessBuilder pb = new ProcessBuilder(
+                    "ffprobe", "-v", "error",
+                    "-select_streams", "v:0",
+                    "-show_entries", "stream=height",
+                    "-of", "csv=p=0",
+                    tempForProbe.getAbsolutePath()
+            );
+            pb.redirectErrorStream(true);
+            Process process = pb.start();
+            String output = new String(process.getInputStream().readAllBytes()).trim();
+            try {
+                process.waitFor();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+
+            int height = Integer.parseInt(output);
+            if (height < 240) {
+                throw new IllegalArgumentException(
+                        "Video skal være mindst 240p. Upload er " + height + "p.");
+            }
+        } catch (IllegalArgumentException e) {
+            throw e; // videokrav ikke opfyldt — send videre
+        } catch (Exception e) {
+            // ffprobe ikke tilgængeligt — spring tjek over
+            System.err.println("240p-tjek kunne ikke gennemføres: " + e.getMessage());
+        } finally {
+            tempForProbe.delete();
         }
 
         // Gem videofilen i GridFS
@@ -220,12 +258,12 @@ public class VideoService {
             if (gridFSFile == null) return;
 
             // Opret midlertidige filer
-            java.io.File tempThumbnail = java.io.File.createTempFile("thumbnail_", ".jpg");
-            java.io.File tempVideo = java.io.File.createTempFile("video_", ".mp4");
+            File tempThumbnail = File.createTempFile("thumbnail_", ".jpg");
+            File tempVideo = File.createTempFile("video_", ".mp4");
 
             // Kopiér video fra GridFS til midlertidig fil
             try (InputStream videoStream = gridFsOperations.getResource(gridFSFile).getInputStream()) {
-                org.apache.commons.io.FileUtils.copyInputStreamToFile(videoStream, tempVideo);
+                FileUtils.copyInputStreamToFile(videoStream, tempVideo);
             }
 
             // Kør FFmpeg kommando: udtræk første frame ved 1 sekund
@@ -242,7 +280,7 @@ public class VideoService {
 
             // Gem thumbnail i GridFS
             ObjectId thumbnailId;
-            try (InputStream thumbnailStream = new java.io.FileInputStream(tempThumbnail)) {
+            try (InputStream thumbnailStream = new FileInputStream(tempThumbnail)) {
                 thumbnailId = gridFsTemplate.store(thumbnailStream, "thumbnail_" + videoId + ".jpg", "image/jpeg");
             }
 
@@ -263,8 +301,24 @@ public class VideoService {
             System.err.println("Error generating thumbnail for video " + videoId + ": " + e.getMessage());
         }
     }
-
-    // ===================== HJÆLPEMETODE: Video til DTO =====================
+    public GridFsResource getVideoStream(String fileId) { //Henter videofil fra GridFS ved fil ID. kaldes af StreamVideo i Video Controller.
+        GridFSFile file = gridFsTemplate.findOne(
+                new Query(Criteria.where("_id").is(new ObjectId(fileId)))
+        );
+        if (file == null) {
+            throw new RuntimeException("Video file not found: " + fileId);
+        }
+        return gridFsOperations.getResource(file); //Returnere videofil i GridFS og kaster fejl hvis den ikke findes ellers vil den være klar til at streame.
+    }
+    public GridFsResource getThumbnailStream(String fileId) { //Gør det samme men bare med Thumbnail i stedet for Videofil. og bruges også af den samme controller.
+        GridFSFile file = gridFsTemplate.findOne(
+                new Query(Criteria.where("_id").is(new ObjectId(fileId)))
+        );
+        if (file == null) {
+            throw new RuntimeException("Thumbnail not found: " + fileId);
+        }
+        return gridFsOperations.getResource(file);
+    }
 
     private VideoResponseDTO mapToDTO(Video video) {
         return VideoResponseDTO.builder()

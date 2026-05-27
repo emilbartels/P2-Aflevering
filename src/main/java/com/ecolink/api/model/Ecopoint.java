@@ -3,6 +3,8 @@ package com.ecolink.api.model;
 import java.util.List;
 
 import com.ecolink.api.model.enums.ConditionEcopoint;
+import com.ecolink.api.model.enums.OperatingEcopoint;
+import com.ecolink.api.model.enums.StatusEcopoint;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.data.mongodb.core.index.GeoSpatialIndexType;

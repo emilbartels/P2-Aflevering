@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "Ecolink",
+    "slug": "ecolink-frontend-mobile",
+    "version": "0.1.0",
+    "scheme": "ecolink",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ecolink.frontendmobile",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Ecolink uses your location to show nearby Ecopoints on the map.",
+        "NSPhotoLibraryUsageDescription": "Ecolink needs access to your photo library to upload images and videos.",
+        "NSCameraUsageDescription": "Ecolink needs camera access to take photos and videos."
+      },
+      "config": {}
+    },
+    "android": {
+      "package": "com.ecolink.frontendmobile",
+      "usesCleartextTraffic": true,
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "INTERNET",
+        "READ_MEDIA_IMAGES",
+        "READ_MEDIA_VIDEO"
+      ],
+      "config": {}
+    },
+    "extra": {
+      "BACKEND_USERNAME": "user",
+      "BACKEND_PASSWORD": "ecolink"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-video"
+    ]
+  }
+}
